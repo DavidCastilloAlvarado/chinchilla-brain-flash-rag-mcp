@@ -474,9 +474,10 @@ One-time repository setup:
 2. Make sure the GitHub repository has an environment named `production`.
    The workflow's `publish` job uses this environment and requests the
    `id-token: write` permission needed for OIDC.
-3. Create a GitHub release (for example, `v0.1.1`) or run the workflow
-   manually. The workflow checks the tests, builds the distributions, and
-   publishes them.
+3. Publish by pushing a version tag (for example,
+   `git tag v0.1.1 && git push origin v0.1.1`), by creating a GitHub release
+   for such a tag, or by running the workflow manually. The workflow checks
+   the tests, builds the distributions, and publishes them.
 
 No `PYPI_API_TOKEN` repository secret is needed. If one was created earlier,
 it can be removed.
