@@ -11,6 +11,7 @@ from pydantic import Field
 
 from . import __version__
 from .config import Config
+from .config_docs import configuration_guide
 from .errors import FlashRagError
 from .freshness import check_freshness_and_refresh
 from .index import build, refresh
@@ -29,7 +30,10 @@ def create_server(cfg: Config) -> MCPServer:
         instructions=(
             "Search local markdown, text, and PDF folders (and optionally image "
             "files when enabled) with hybrid semantic + BM25 retrieval. The index "
-            "is built with external HTTPS embeddings and stored locally in LanceDB."
+            "is built with external HTTPS embeddings and stored locally in LanceDB. "
+            "Before helping a user create or edit config.json, call the config_help "
+            "tool to retrieve the complete configuration guide, including required "
+            "values, provider examples, defaults, and harness connection notes."
         ),
         log_level="WARNING",
     )
@@ -201,6 +205,32 @@ def create_server(cfg: Config) -> MCPServer:
     ) -> dict[str, Any]:
         try:
             return check_freshness_and_refresh(cfg, max_age_days)
+        except FlashRagError as exc:
+            raise _tool_failure(exc) from exc
+
+    @server.tool(
+        name="config_help",
+        title="Configuration help",
+        description=(
+            "Return the complete configuration guide for helping a user create or "
+            "edit config.json: required values, credentials, provider-specific "
+            "fields and examples, optional settings and defaults, image indexing, "
+            "and harness/DSH connection notes. Read this before asking the user "
+            "for configuration values. The same guide is available without a "
+            "config file from the CLI command "
+            "`chinchilla-brain-flash-rag-mcp config-docs`."
+        ),
+        annotations=ToolAnnotations(
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+        structured_output=False,
+    )
+    def config_help_tool() -> str:
+        try:
+            return configuration_guide()
         except FlashRagError as exc:
             raise _tool_failure(exc) from exc
 

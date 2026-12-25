@@ -732,7 +732,9 @@ def load_config(path: str | Path = "config.json") -> Config:
     except FileNotFoundError as exc:
         raise ConfigError(
             f"Configuration file not found: {config_path}. "
-            "Pass --config or copy config.example.json to config.json."
+            "Run `chinchilla-brain-flash-rag-mcp config-init --config "
+            f"{config_path}` to create a starter file, or pass --config. "
+            "Run `chinchilla-brain-flash-rag-mcp config-docs` for required values."
         ) from exc
     except OSError as exc:
         raise ConfigError(f"Could not read configuration file {config_path}: {exc}") from exc

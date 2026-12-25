@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+import os
 
 from conftest import write_config
 
 from chinchilla_brain_flash_rag_mcp.cli import main
+from chinchilla_brain_flash_rag_mcp.config_docs import starter_config
 
 
 def test_cli_commands_and_json_output(tmp_path, embedding_server, capsys):
@@ -84,4 +86,60 @@ def test_cli_uninitialized_and_missing_config(tmp_path, embedding_server, capsys
 
     missing = tmp_path / "missing.json"
     assert main(["--config", str(missing), "status"]) == 1
-    assert "not found" in capsys.readouterr().err
+    error_text = capsys.readouterr().err
+    assert "not found" in error_text
+    assert "config-init" in error_text
+    assert "config-docs" in error_text
+
+
+def test_cli_config_docs_without_config(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("CHINCHILLA_BRAIN_FLASH_RAG_MCP_CONFIG", raising=False)
+
+    assert main(["config-docs"]) == 0
+    guide = capsys.readouterr().out
+    assert "# chinchilla-brain-flash-rag-mcp configuration guide" in guide
+    assert "## Required values" in guide
+    assert "`api_key_env`" in guide
+    assert "config-init" in guide
+    assert not (tmp_path / "config.json").exists()
+
+    assert main(["config-docs", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert [field["name"] for field in data["required"]] == [
+        "directories",
+        "model",
+        "api credential",
+    ]
+    assert data["starter_config"] == starter_config()
+
+
+def test_cli_config_init_creates_starter_and_documents(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("CHINCHILLA_BRAIN_FLASH_RAG_MCP_CONFIG", raising=False)
+
+    assert main(["config-init"]) == 0
+    output = capsys.readouterr().out
+    target = tmp_path / "config.json"
+    documents = tmp_path / "documents"
+    assert target.is_file()
+    assert (documents / "README.md").is_file()
+    assert json.loads(target.read_text(encoding="utf-8")) == starter_config()
+    assert "Created configuration" in output
+    if os.name == "posix":
+        assert target.stat().st_mode & 0o777 == 0o600
+
+    assert main(["config-init"]) == 1
+    error_text = capsys.readouterr().err
+    assert "already exists" in error_text
+
+    target.write_text("not json", encoding="utf-8")
+    assert main(["config-init", "--force"]) == 0
+    capsys.readouterr()
+    assert json.loads(target.read_text(encoding="utf-8")) == starter_config()
+
+    nested_target = tmp_path / "nested" / "custom.json"
+    assert main(["config-init", "--config", str(nested_target)]) == 0
+    capsys.readouterr()
+    assert nested_target.is_file()
+    assert (nested_target.parent / "documents" / "README.md").is_file()

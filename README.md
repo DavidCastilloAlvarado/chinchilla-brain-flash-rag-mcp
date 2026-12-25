@@ -30,8 +30,12 @@ Python package from PyPI.
   pre-search freshness refresh in the MCP server.
 - Local, persistent LanceDB storage; vectors and index metadata live inside
   the data directory.
-- MCP tools: `search`, `index`, `refresh`, `status`, `report`, and
-  `check_freshness`.
+- MCP tools: `search`, `index`, `refresh`, `status`, `report`,
+  `check_freshness`, and `config_help`.
+- On-demand configuration documentation from both the `config_help` MCP tool
+  and the `config-docs` CLI command, available before any config file exists.
+- A `config-init` command that writes the packaged starter configuration and
+  creates a starter `documents/` directory.
 - The same operations are available from the CLI.
 
 ## Installation
@@ -53,14 +57,24 @@ For local development and publishing see [Development](#development).
 
 ## Quick start
 
-1. Copy the example configuration and edit it:
+1. Print the complete configuration guide. This works before any config file
+   exists and lists the required values and provider examples:
 
    ```bash
-   cp config.example.json config.json
+   chinchilla-brain-flash-rag-mcp config-docs
+   ```
+
+2. Create a starter configuration and the default `documents/` directory:
+
+   ```bash
+   chinchilla-brain-flash-rag-mcp config-init --config config.json
    # Edit config.json: directories, provider, endpoint, model, API key source
    ```
 
-2. Provide the API key. The example configuration uses `api_key_env`, which
+   The starter is also available as `config.example.json` in the source
+   checkout, and is bundled inside the installed Python package.
+
+3. Provide the API key. The example configuration uses `api_key_env`, which
    names an environment variable instead of storing the secret in the file:
 
    ```bash
@@ -70,19 +84,19 @@ For local development and publishing see [Development](#development).
    You can alternatively put `"api_key": "sk-..."` in `config.json`. Do not
    commit a configuration file containing a secret.
 
-3. Build the index:
+4. Build the index:
 
    ```bash
    chinchilla-brain-flash-rag-mcp --config config.json index
    ```
 
-4. Search:
+5. Search:
 
    ```bash
    chinchilla-brain-flash-rag-mcp --config config.json search "How does authentication work?" --top-k 5
    ```
 
-5. Run the MCP server over stdio (this is the default command):
+6. Run the MCP server over stdio (this is the default command):
 
    ```bash
    chinchilla-brain-flash-rag-mcp --config config.json serve
@@ -111,7 +125,7 @@ A generic harness entry looks like this:
         "serve"
       ],
       "env": {
-        "OPENAI_API_KEY": "sk-..."
+        "OPENAI_API_KEY": "<from your harness secret store>"
       }
     }
   }
@@ -131,10 +145,24 @@ If the package is installed in a particular environment, use that environment's
 The `serve` command is optional because stdio serving is the default. Keep
 diagnostics on stderr; never write extra output to stdout while serving MCP.
 
-For DeepSeek Harness, add an `@deepseek-ai/dsh-mcp-client` entry like this to
-the profile's Cordis patch. DSH reads the API key from the host environment
-with its YAML `!!js` expression syntax, so the secret never has to be copied
-into the patch file:
+The `env` block is illustrative; use your harness's secret mechanism. The
+variable name passed to the server must match the configuration's
+`api_key_env` value. While the server is connected, the model can call the
+`config_help` MCP tool to retrieve the same configuration guide as
+`config-docs`, including required values, provider examples, defaults, and
+harness notes.
+
+Harnesses that namespace MCP tools expose the server's tools as
+`mcp__<serverName>__<tool>`. With the `serverName` used in the DSH example
+below, the configuration guide is available as
+`mcp__chinchilla-brain-flash-rag-mcp__config_help`.
+
+For DeepSeek Harness, add an `@deepseek-ai/dsh-mcp-client` row through a
+configuration-only bundle (or the experimental Connectors tab when it is
+enabled). DSH scrubs ambient credentials for stdio servers, so explicitly
+pass the variable named by `api_key_env` in the server row. This example reads
+it from the DSH host environment with the YAML `!!js` expression syntax, so
+the secret does not have to be copied into the patch file:
 
 ```yaml
 - insert:
@@ -146,19 +174,25 @@ into the patch file:
         command: /path/to/venv/bin/chinchilla-brain-flash-rag-mcp
         args: ['--config', '/absolute/path/to/config.json']
         env:
-          OPENAI_API_KEY: !!js process.env.CHINCHILLA_BRAIN_FLASH_RAG_MCP_API_KEY
+          OPENAI_API_KEY: !!js process.env.OPENAI_API_KEY
 ```
 
-If the key is kept in a local `.env` file, point `command` at a small executable
-wrapper that sources that file and then execs the server. That keeps the secret
-out of the DSH profile and out of the JSON configuration. A configuration-only
-DSH bundle can hold the wrapper and the Cordis patch.
+Use an absolute executable path if the DSH process's `PATH` does not include
+the install location. If the DSH host itself does not inherit `OPENAI_API_KEY`
+(for example, when the key is kept in a local `.env` file), either start DSH
+with that variable exported or use the credential provider/wrapper mechanism
+to provide it. A configuration-only DSH bundle can hold this Cordis patch. The
+installed package's MCP server also exposes `config_help`, so a connected agent
+can pull the configuration instructions directly instead of relying on a
+separate document.
 
 ## Configuration
 
 The configuration file is JSON. Unknown keys are rejected, which catches typos
 early. Relative paths are resolved against the directory containing the
-configuration file.
+configuration file. Run `chinchilla-brain-flash-rag-mcp config-docs`, or call
+the MCP tool `config_help` while connected, for the complete field-by-field
+guide with provider examples; the tables below summarize the same settings.
 
 Minimal example:
 
@@ -337,6 +371,7 @@ inside a configured root.
 | `status` | — | Report initialization, model, counts, freshness metadata, and resolved configuration summary. Does not create an index. |
 | `report` | — | Per-directory/per-file statistics plus files discovered but not indexed, with reasons. |
 | `check_freshness` | `max_age_days` (default 3, 0 < value ≤ 3650) | Refresh incrementally when the index is older than the threshold. |
+| `config_help` | — | Return the complete Markdown configuration guide: required values, credentials, provider examples, optional settings and defaults, image indexing, and harness/DSH notes. |
 
 Search results contain `file`, `section`, `page`, character offsets `start` and
 `end`, `text`, and `type` (`text` or `image`). PDF chunks include their page
@@ -363,6 +398,8 @@ also be set with the `CHINCHILLA_BRAIN_FLASH_RAG_MCP_CONFIG` environment variabl
 | `report [--json]` | Show per-file statistics and unindexed files. Alias: `db-report`. |
 | `check-freshness [--max-age-days N] [--json]` | Refresh when stale. Aliases: `db-fresh`, `freshness`. |
 | `config` | Print the resolved configuration with the API key redacted. |
+| `config-init [--force]` | Write the packaged starter `config.json` and create a starter `documents/` directory. Does not require an existing config. Refuses to overwrite without `--force`. |
+| `config-docs [--json]` | Print the complete configuration guide as Markdown or structured JSON. Does not require an existing config. |
 
 Examples:
 
@@ -437,7 +474,7 @@ One-time repository setup:
 2. Make sure the GitHub repository has an environment named `production`.
    The workflow's `publish` job uses this environment and requests the
    `id-token: write` permission needed for OIDC.
-3. Create a GitHub release (for example, `v0.1.0`) or run the workflow
+3. Create a GitHub release (for example, `v0.1.1`) or run the workflow
    manually. The workflow checks the tests, builds the distributions, and
    publishes them.
 

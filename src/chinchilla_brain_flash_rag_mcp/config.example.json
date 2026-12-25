@@ -1,0 +1,27 @@
+{
+  "directories": [
+    "./documents"
+  ],
+  "data_dir": "./.chinchilla-brain-flash-rag-mcp",
+  "provider": "openai",
+  "endpoint": "https://api.openai.com/v1",
+  "model": "text-embedding-3-small",
+  "api_key_env": "OPENAI_API_KEY",
+  "dimensions": 1536,
+  "chunk_max_tokens": 512,
+  "chunk_overlap_tokens": 64,
+  "embed_batch_size": 64,
+  "max_file_bytes": 2097152,
+  "index_images": false,
+  "image_endpoint": null,
+  "image_max_file_bytes": 20971520,
+  "image_max_dimension": 1024,
+  "image_jpeg_quality": 85,
+  "auto_index": false,
+  "auto_refresh_background": true,
+  "auto_refresh_max_age_days": 7,
+  "auto_refresh_check_interval_hours": 24,
+  "request_timeout_secs": 120,
+  "max_retries": 3,
+  "vector_index": "flat"
+}

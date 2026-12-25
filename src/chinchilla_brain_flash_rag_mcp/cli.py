@@ -12,12 +12,25 @@ from typing import Any
 
 from . import __version__
 from .config import Config, load_config
-from .errors import AlreadyInitialized, FlashRagError, NotInitialized
+from .config_docs import configuration_guide, configuration_help, starter_config_text
+from .errors import AlreadyInitialized, ConfigError, FlashRagError, NotInitialized
 from .freshness import check_freshness_and_refresh
 from .index import IndexStats, build, refresh
 from .mcp_server import serve_stdio
 from .report import build_report, status_info
 from .search import search_auto
+
+_DOCUMENTS_README = """# Documents
+
+Put the markdown, text, and PDF files that you want to index here, or point
+`directories` in `config.json` at any other folders. Subfolders are included
+recursively.
+
+To include images (JPEG, PNG, WebP, GIF, BMP, or TIFF), set
+`"index_images": true` in `config.json` and use an embedding endpoint that
+accepts image embeddings. Images are reduced and re-encoded as JPEG before
+embedding; the source files are not modified.
+"""
 
 
 def _add_config_option(parser: argparse.ArgumentParser, *, suppress: bool) -> None:
@@ -149,6 +162,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     freshness_parser.add_argument("--json", action="store_true", help="Print JSON")
 
+    docs_parser = add_command(
+        "config-docs",
+        help_text="Print the complete configuration guide (does not require a config file)",
+        canonical="config-docs",
+    )
+    docs_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the guide as structured JSON instead of Markdown",
+    )
+
+    init_parser = add_command(
+        "config-init",
+        help_text="Create a starter config.json and documents directory",
+        canonical="config-init",
+    )
+    init_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite an existing configuration file",
+    )
+
     add_command(
         "config",
         help_text="Print the resolved, secret-free configuration as JSON",
@@ -164,6 +199,27 @@ def _resolve_config_path(explicit: str | None) -> Path:
     if environment:
         return Path(environment).expanduser()
     return Path("config.json")
+
+
+def _initialize_config(target: Path, *, force: bool) -> tuple[Path, Path]:
+    if target.is_dir():
+        raise ConfigError(f"Configuration path is a directory: {target}")
+    if target.exists() and not force:
+        raise ConfigError(
+            f"Configuration already exists: {target}. Use --force to overwrite it."
+        )
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(starter_config_text(), encoding="utf-8")
+        target.chmod(0o600)
+        documents = target.parent / "documents"
+        documents.mkdir(parents=True, exist_ok=True)
+        readme = documents / "README.md"
+        if not readme.exists():
+            readme.write_text(_DOCUMENTS_README, encoding="utf-8")
+    except OSError as exc:
+        raise ConfigError(f"Could not create the starter configuration: {exc}") from exc
+    return target, documents
 
 
 def _print_json(value: Any) -> None:
@@ -327,6 +383,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     command = args.command or "serve"
     try:
+        if command == "config-docs":
+            if args.json:
+                _print_json(configuration_help())
+            else:
+                print(configuration_guide())
+            return 0
+        if command == "config-init":
+            target = _resolve_config_path(args.config).expanduser()
+            config_path, documents = _initialize_config(target, force=args.force)
+            print(f"Created configuration: {config_path.resolve()}")
+            print(f"Created documents directory: {documents.resolve()}")
+            print(
+                "Next: edit provider, endpoint, model, and api_key or api_key_env. "
+                "If you use api_key_env, set that environment variable before starting "
+                "the server."
+            )
+            print(
+                "Run `chinchilla-brain-flash-rag-mcp config-docs` for required values, "
+                f"then `chinchilla-brain-flash-rag-mcp --config {config_path.resolve()} "
+                "index`."
+            )
+            return 0
         cfg = load_config(_resolve_config_path(args.config))
         if command == "serve":
             serve_stdio(cfg)

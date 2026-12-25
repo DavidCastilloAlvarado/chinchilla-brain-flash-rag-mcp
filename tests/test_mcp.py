@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 from conftest import write_config
 
+from chinchilla_brain_flash_rag_mcp import __version__
+
 
 class StdioClient:
     def __init__(self, config_path: Path) -> None:
@@ -126,15 +128,19 @@ def test_mcp_stdio_tools_and_errors(tmp_path, embedding_server, mode):
             assert result["protocolVersion"] == "2025-06-18"
             assert result["serverInfo"] == {
                 "name": "chinchilla-brain-flash-rag-mcp",
-                "version": "0.1.0",
+                "version": __version__,
             }
+            assert "config_help" in result.get("instructions", "")
             client.notify("notifications/initialized", {})
             list_params: dict = {}
         else:
             discover = client.request("server/discover", {"_meta": meta})
             assert discover["result"]["supportedVersions"] == ["2026-07-28"]
             server_info = discover["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]
-            assert server_info == {"name": "chinchilla-brain-flash-rag-mcp", "version": "0.1.0"}
+            assert server_info == {
+                "name": "chinchilla-brain-flash-rag-mcp",
+                "version": __version__,
+            }
             list_params = {"_meta": meta}
 
         tools = client.request("tools/list", list_params)
@@ -146,8 +152,17 @@ def test_mcp_stdio_tools_and_errors(tmp_path, embedding_server, mode):
             "status",
             "report",
             "check_freshness",
+            "config_help",
         }
         assert all("inputSchema" in tool for tool in tool_list)
+
+        config_help = _call(client, "config_help", {}, meta)
+        assert config_help["result"]["isError"] is False
+        guide = config_help["result"]["content"][0]["text"]
+        assert "## Required values" in guide
+        assert "`api_key_env`" in guide
+        assert "## Provider and endpoint" in guide
+        assert "DeepSeek Harness" in guide
 
         status = _call(client, "status", {}, meta)
         assert status["result"]["isError"] is False

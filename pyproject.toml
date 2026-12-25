@@ -36,6 +36,11 @@ dependencies = [
     "tiktoken>=0.14,<1",
 ]
 
+[project.urls]
+Homepage = "https://github.com/DavidCastilloAlvarado/chinchilla-brain-flash-rag-mcp"
+Repository = "https://github.com/DavidCastilloAlvarado/chinchilla-brain-flash-rag-mcp"
+Issues = "https://github.com/DavidCastilloAlvarado/chinchilla-brain-flash-rag-mcp/issues"
+
 [project.scripts]
 chinchilla-brain-flash-rag-mcp = "chinchilla_brain_flash_rag_mcp.cli:main"
 
