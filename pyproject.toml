@@ -1,0 +1,95 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chinchilla-brain-flash-rag-mcp"
+dynamic = ["version"]
+description = "Portable MCP server for hybrid RAG over local documents and images using external HTTPS embeddings"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "David" }]
+keywords = ["mcp", "rag", "embeddings", "lancedb", "vector-search", "bm25", "multimodal"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Indexing",
+]
+dependencies = [
+    "filelock>=3.13,<4",
+    "httpx>=0.28,<1",
+    "lancedb>=0.42.1,<0.43",
+    "mcp>=2.4.1,<3",
+    "numpy>=1.26",
+    "pylance>=15,<16",
+    "pillow>=10,<13",
+    "pypdf>=7,<8",
+    "tiktoken>=0.14,<1",
+]
+
+[project.scripts]
+chinchilla-brain-flash-rag-mcp = "chinchilla_brain_flash_rag_mcp.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[tool.hatch.version]
+path = "src/chinchilla_brain_flash_rag_mcp/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chinchilla_brain_flash_rag_mcp"]
+
+[tool.hatch.build]
+exclude = [
+    ".uv-cache",
+    ".venv",
+    ".verify-venv*",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".env",
+    ".env.*",
+    ".dsh-test",
+    "dsh-bundle",
+    ".chinchilla-brain-flash-rag-mcp",
+    ".chinchilla-brain-flash-rag-mcp-data",
+    "dist",
+    "build",
+    "data",
+    "config.json",
+    "*.log",
+    "**/__pycache__",
+    "**/*.py[cod]",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [
+    ".uv-cache",
+    ".venv",
+    ".verify-venv*",
+    "documents",
+    "data",
+    "dist",
+    "build",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
