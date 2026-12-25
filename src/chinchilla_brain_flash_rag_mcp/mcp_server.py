@@ -31,9 +31,10 @@ def create_server(cfg: Config) -> MCPServer:
             "Search local markdown, text, and PDF folders (and optionally image "
             "files when enabled) with hybrid semantic + BM25 retrieval. The index "
             "is built with external HTTPS embeddings and stored locally in LanceDB. "
-            "Before helping a user create or edit config.json, call the config_help "
-            "tool to retrieve the complete configuration guide, including required "
-            "values, provider examples, defaults, and harness connection notes."
+            "Before helping a user create or edit config.json or connect an MCP "
+            "harness, call the config_help tool to retrieve the complete configuration "
+            "guide, including required values, provider examples, defaults, the "
+            "primary uvx launch form, and a DSH bundle example."
         ),
         log_level="WARNING",
     )
@@ -213,11 +214,12 @@ def create_server(cfg: Config) -> MCPServer:
         title="Configuration help",
         description=(
             "Return the complete configuration guide for helping a user create or "
-            "edit config.json: required values, credentials, provider-specific "
-            "fields and examples, optional settings and defaults, image indexing, "
-            "and harness/DSH connection notes. Read this before asking the user "
-            "for configuration values. The same guide is available without a "
-            "config file from the CLI command "
+            "edit config.json or connect an MCP harness: required values, "
+            "credentials, provider-specific fields and examples, optional settings "
+            "and defaults, image indexing, the primary uvx launch form, and a DSH "
+            "bundle example with environment forwarding. Read this before asking "
+            "the user for configuration values. The same guide is available without "
+            "a config file from the CLI command "
             "`chinchilla-brain-flash-rag-mcp config-docs`."
         ),
         annotations=ToolAnnotations(

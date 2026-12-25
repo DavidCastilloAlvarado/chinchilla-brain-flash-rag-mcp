@@ -543,9 +543,12 @@ def _harness() -> dict[str, Any]:
                 "directory."
             ),
             (
-                "Use an absolute executable path if the harness PATH does not include "
-                "the install directory. Do not print anything to stdout while serving; "
-                "diagnostics belong on stderr."
+                "The primary launch command is `uvx chinchilla-brain-flash-rag-mcp "
+                "--config /absolute/path/to/config.json serve`. If `uvx` is not on "
+                "the harness PATH, use the absolute path to `uvx` or the absolute "
+                "installed `chinchilla-brain-flash-rag-mcp` executable as a fallback. "
+                "Do not print anything to stdout while serving; diagnostics belong "
+                "on stderr."
             ),
             (
                 "If api_key_env is used, the harness must explicitly provide that "
@@ -556,10 +559,15 @@ def _harness() -> dict[str, Any]:
         "mcp_json_example": {
             "mcpServers": {
                 "chinchilla-brain-flash-rag-mcp": {
-                    "command": "/absolute/path/to/chinchilla-brain-flash-rag-mcp",
-                    "args": ["--config", "/absolute/path/to/config.json"],
+                    "command": "uvx",
+                    "args": [
+                        "chinchilla-brain-flash-rag-mcp",
+                        "--config",
+                        "/absolute/path/to/config.json",
+                        "serve",
+                    ],
                     "env": {
-                        "OPENAI_API_KEY": "<set through your harness credential mechanism>"
+                        "OPENAI_API_KEY": "<from your harness secret store>"
                     },
                 }
             }
@@ -567,11 +575,27 @@ def _harness() -> dict[str, Any]:
         "dsh": (
             "DeepSeek Harness (DSH): connect this as a stdio server through a "
             "configuration-only bundle using @deepseek-ai/dsh-mcp-client, or through "
-            "the experimental Connectors tab. Use absolute command, config, and cwd "
-            "paths. DSH scrubs ambient credentials; explicitly pass the variable "
-            "named by api_key_env in the server row (for example, with a Cordis "
-            "!!js process.env.EXAMPLE expression) or use a wrapper that provides it. "
-            "See the package README for a complete DSH example."
+            "the experimental Connectors tab. The primary form uses the same `uvx` "
+            "command as the generic example. If the DSH host PATH does not include "
+            "`uvx`, substitute the absolute path to `uvx` or the absolute installed "
+            "executable in `command`. Pass `--config` with an absolute path. DSH "
+            "scrubs ambient credentials; explicitly pass the variable named by "
+            "api_key_env in the server row (for example, with a Cordis !!js "
+            "process.env.EXAMPLE expression) or use a wrapper that provides it. The "
+            "variable in env must match api_key_env exactly. Example bundle patch:"
+        ),
+        "dsh_yaml_example": (
+            "- insert:\n"
+            "    - id: mcp-chinchilla-brain-flash-rag-mcp\n"
+            "      name: '@deepseek-ai/dsh-mcp-client'\n"
+            "      config:\n"
+            "        serverName: chinchilla-brain-flash-rag-mcp\n"
+            "        transport: stdio\n"
+            "        command: uvx\n"
+            "        args: ['chinchilla-brain-flash-rag-mcp', '--config', "
+            "'/absolute/path/to/config.json', 'serve']\n"
+            "        env:\n"
+            "          OPENAI_API_KEY: !!js process.env.OPENAI_API_KEY"
         ),
     }
 
@@ -750,6 +774,10 @@ def configuration_guide() -> str:
     lines.extend(_json_lines(data["harness"]["mcp_json_example"]))
     add()
     add(data["harness"]["dsh"])
+    add()
+    add("```yaml")
+    add(data["harness"]["dsh_yaml_example"])
+    add("```")
     add()
     add("## Useful commands")
     add()

@@ -171,20 +171,22 @@ the secret does not have to be copied into the patch file:
       config:
         serverName: chinchilla-brain-flash-rag-mcp
         transport: stdio
-        command: /path/to/venv/bin/chinchilla-brain-flash-rag-mcp
-        args: ['--config', '/absolute/path/to/config.json']
+        command: uvx
+        args: ['chinchilla-brain-flash-rag-mcp', '--config', '/absolute/path/to/config.json', 'serve']
         env:
           OPENAI_API_KEY: !!js process.env.OPENAI_API_KEY
 ```
 
-Use an absolute executable path if the DSH process's `PATH` does not include
-the install location. If the DSH host itself does not inherit `OPENAI_API_KEY`
-(for example, when the key is kept in a local `.env` file), either start DSH
-with that variable exported or use the credential provider/wrapper mechanism
-to provide it. A configuration-only DSH bundle can hold this Cordis patch. The
-installed package's MCP server also exposes `config_help`, so a connected agent
-can pull the configuration instructions directly instead of relying on a
-separate document.
+This example assumes `uvx` is on the DSH process's `PATH`. If it is not, use the
+absolute path to `uvx` while keeping the same args, or use the absolute path to
+the installed `chinchilla-brain-flash-rag-mcp` executable and pass `--config`
+as its arg (the fallback shown above). If the DSH host itself does not inherit
+`OPENAI_API_KEY` (for example, when the key is kept in a local `.env` file),
+either start DSH with that variable exported or use the credential
+provider/wrapper mechanism to provide it. A configuration-only DSH bundle can
+hold this Cordis patch. The installed package's MCP server exposes `config_help`
+with this same uvx-based DSH example, so a connected agent can pull the
+configuration instructions directly instead of relying on a separate document.
 
 ## Configuration
 
@@ -475,7 +477,7 @@ One-time repository setup:
    The workflow's `publish` job uses this environment and requests the
    `id-token: write` permission needed for OIDC.
 3. Publish by pushing a version tag (for example,
-   `git tag v0.1.1 && git push origin v0.1.1`), by creating a GitHub release
+   `git tag v0.1.2 && git push origin v0.1.2`), by creating a GitHub release
    for such a tag, or by running the workflow manually. The workflow checks
    the tests, builds the distributions, and publishes them.
 

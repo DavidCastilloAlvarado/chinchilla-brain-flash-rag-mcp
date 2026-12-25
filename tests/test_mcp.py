@@ -163,6 +163,8 @@ def test_mcp_stdio_tools_and_errors(tmp_path, embedding_server, mode):
         assert "`api_key_env`" in guide
         assert "## Provider and endpoint" in guide
         assert "DeepSeek Harness" in guide
+        assert "uvx chinchilla-brain-flash-rag-mcp" in guide
+        assert "command: uvx" in guide
 
         status = _call(client, "status", {}, meta)
         assert status["result"]["isError"] is False
